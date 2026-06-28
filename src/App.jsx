@@ -1,13 +1,13 @@
-import { useState, useEffect } from 'react';
-import { 
-  Phone, 
-  Check, 
-  MapPin, 
-  Mail, 
-  Clock, 
-  CheckCircle, 
-  MessageSquare, 
-  ArrowRight, 
+import { useState, useEffect, useRef } from 'react';
+import {
+  Phone,
+  Check,
+  MapPin,
+  Mail,
+  Clock,
+  CheckCircle,
+  MessageSquare,
+  ArrowRight,
   Star,
   Users,
   FileCheck,
@@ -19,6 +19,61 @@ import {
 // Google Sheets Integration Web App URL
 // Replace this placeholder with your deployed Google Apps Script Web App URL
 const GOOGLE_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbzGGbLQCeok8otmWB5AC6RTHkSs3YeZpvle9x5JpOu1VvMEyFkpQXztry6N-X4p76mmtA/exec';
+
+function AnimatedCounter({ target, duration = 2000, suffix = '' }) {
+  const [count, setCount] = useState(0);
+  const elementRef = useRef(null);
+
+  useEffect(() => {
+    let started = false;
+    let observer;
+    const element = elementRef.current;
+
+    const runCounter = () => {
+      if (started) return;
+      started = true;
+      const startTime = performance.now();
+      const end = parseInt(target, 10);
+      
+      const animate = (currentTime) => {
+        const elapsedTime = currentTime - startTime;
+        const progress = Math.min(elapsedTime / duration, 1);
+        
+        // Easing out quadratic
+        const easeProgress = progress * (2 - progress);
+        const currentCount = Math.floor(easeProgress * end);
+        
+        setCount(currentCount);
+        
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          setCount(end);
+        }
+      };
+      
+      requestAnimationFrame(animate);
+    };
+
+    if (element && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          runCounter();
+          observer.disconnect();
+        }
+      }, { threshold: 0.1 });
+      observer.observe(element);
+    } else {
+      runCounter();
+    }
+
+    return () => {
+      if (observer) observer.disconnect();
+    };
+  }, [target, duration]);
+
+  return <span ref={elementRef}>{count}{suffix}</span>;
+}
 
 function App() {
   // Form State
@@ -53,7 +108,7 @@ function App() {
         const hours = Math.floor(difference / (1000 * 60 * 60));
         const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
         const seconds = Math.floor((difference % (1000 * 60)) / 1000);
-        
+
         setTimeLeft({ hours, minutes, seconds });
       }
     };
@@ -112,28 +167,28 @@ function App() {
         timestamp: new Date().toISOString()
       })
     })
-    .then(() => {
-      setIsSubmitting(false);
-      setSubmitSuccess(true);
-      setFormData({ name: '', mobile: '', message: '' });
-      setTimeout(() => setSubmitSuccess(false), 5000);
-    })
-    .catch((error) => {
-      console.error('Error submitting to Google Sheets:', error);
-      setIsSubmitting(false);
-      setFormError('Failed to submit enquiry. Please try again or call us directly.');
-    });
+      .then(() => {
+        setIsSubmitting(false);
+        setSubmitSuccess(true);
+        setFormData({ name: '', mobile: '', message: '' });
+        setTimeout(() => setSubmitSuccess(false), 5000);
+      })
+      .catch((error) => {
+        console.error('Error submitting to Google Sheets:', error);
+        setIsSubmitting(false);
+        setFormError('Failed to submit enquiry. Please try again or call us directly.');
+      });
   };
 
   // Format countdown text helper
   const formatTime = (num) => String(num).padStart(2, '0');
 
-  // Stats Data
+  // Stats Data (50k+ and 100% animate, 1L+ and 24/7 remain static)
   const stats = [
-    { number: '50k+', label: 'Happy Clients', icon: <Users size={28} className="text-blue-600" /> },
-    { number: '1L+', label: 'Applications Assisted', icon: <FileCheck size={28} className="text-blue-600" /> },
-    { number: '24/7', label: 'WhatsApp Support', icon: <Headphones size={28} className="text-blue-600" /> },
-    { number: '100%', label: 'Customer Guidance', icon: <Compass size={28} className="text-blue-600" /> }
+    { target: 50, suffix: 'k+', animate: true, label: 'Happy Clients', icon: <Users size={28} className="text-blue-600" /> },
+    { number: '1L+', animate: false, label: 'Applications Assisted', icon: <FileCheck size={28} className="text-blue-600" /> },
+    { number: '24/7', animate: false, label: 'WhatsApp Support', icon: <Headphones size={28} className="text-blue-600" /> },
+    { target: 100, suffix: '%', animate: true, label: 'Customer Guidance', icon: <Compass size={28} className="text-blue-600" /> }
   ];
 
   // Services Data (Screenshot 4)
@@ -258,12 +313,12 @@ function App() {
           </ul>
         </div>
       </nav>
- {/* Banner Graphic Section */}
+      {/* Banner Graphic Section */}
       <section className="banner-section">
         <div className="banner-container">
-          <img 
-            src="/assets/banner.jpg" 
-            alt="RTO Consultancy Serving With Trust Since 1992" 
+          <img
+            src="/assets/banner.jpg"
+            alt="RTO Consultancy Serving With Trust Since 1992"
             className="banner-img"
           />
         </div>
@@ -281,12 +336,12 @@ function App() {
                 ⏳ Offer Ends In: {formatTime(timeLeft.hours)}h {formatTime(timeLeft.minutes)}m {formatTime(timeLeft.seconds)}s
               </span>
             </div>
-            
+
             <h1 className="hero-title">RTO Consultant Ghaziabad</h1>
             <p className="hero-subtitle">
               New DL • International DL • RC Transfer • Heavy Vehicle DL
             </p>
-            
+
             <div className="hero-buttons">
               <a href="tel:9213079480" className="btn-call">
                 <Phone size={18} /> Call Now
@@ -302,36 +357,36 @@ function App() {
             <h3 className="enquiry-title">Quick Enquiry</h3>
             <form onSubmit={handleFormSubmit}>
               <div className="form-group">
-                <input 
-                  type="text" 
-                  name="name" 
-                  placeholder="Name" 
-                  className="form-input" 
-                  value={formData.name} 
-                  onChange={handleInputChange} 
+                <input
+                  type="text"
+                  name="name"
+                  placeholder="Name"
+                  className="form-input"
+                  value={formData.name}
+                  onChange={handleInputChange}
                 />
               </div>
               <div className="form-group">
-                <input 
-                  type="tel" 
-                  name="mobile" 
-                  placeholder="Mobile Number" 
-                  className="form-input" 
-                  value={formData.mobile} 
-                  onChange={handleInputChange} 
+                <input
+                  type="tel"
+                  name="mobile"
+                  placeholder="Mobile Number"
+                  className="form-input"
+                  value={formData.mobile}
+                  onChange={handleInputChange}
                   maxLength={10}
                 />
               </div>
               <div className="form-group">
-                <textarea 
-                  name="message" 
-                  placeholder="Message" 
-                  className="form-textarea" 
-                  value={formData.message} 
-                  onChange={handleInputChange} 
+                <textarea
+                  name="message"
+                  placeholder="Message"
+                  className="form-textarea"
+                  value={formData.message}
+                  onChange={handleInputChange}
                 />
               </div>
-              
+
               {formError && (
                 <div style={{ color: '#ef4444', fontSize: '0.85rem', marginBottom: '1rem', fontWeight: 500 }}>
                   {formError}
@@ -352,7 +407,7 @@ function App() {
         </div>
       </header>
 
-     
+
       {/* Why Choose Us Section */}
       <section className="stats-section">
         <div className="section-container">
@@ -363,7 +418,13 @@ function App() {
                 <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
                   {stat.icon}
                 </div>
-                <div className="stat-number">{stat.number}</div>
+                <div className="stat-number">
+                  {stat.animate ? (
+                    <AnimatedCounter target={stat.target} suffix={stat.suffix} />
+                  ) : (
+                    stat.number
+                  )}
+                </div>
                 <div className="stat-label">{stat.label}</div>
               </div>
             ))}
@@ -385,7 +446,7 @@ function App() {
                   <div className="service-name">
                     <span>{service.emoji}</span> {service.title}
                   </div>
-                  
+
                   {/* Documents required container (Transition on hover) */}
                   <div className="service-docs">
                     <div className="docs-title">
@@ -411,10 +472,10 @@ function App() {
         <div className="section-container">
           <div className="testimonials-header">
             <h2 className="section-title">What Our Clients Say</h2>
-            <a 
-              href="https://maps.app.goo.gl/eDrS4nTBetRhjwbNA?g_st=ac" 
-              target="_blank" 
-              rel="noopener noreferrer" 
+            <a
+              href="https://maps.app.goo.gl/eDrS4nTBetRhjwbNA?g_st=ac"
+              target="_blank"
+              rel="noopener noreferrer"
               className="google-rating-display"
               style={{ textDecoration: 'none', cursor: 'pointer' }}
             >
@@ -427,7 +488,7 @@ function App() {
               <span className="rating-count">(31 Google Reviews)</span>
             </a>
           </div>
-          
+
           <div className="reviews-grid">
             {reviews.map((review, idx) => (
               <div key={idx} className="review-card">
@@ -447,9 +508,9 @@ function App() {
                   </div>
                   <span className="review-date">{review.date}</span>
                 </div>
-                
+
                 <p className="review-content">"{review.text}"</p>
-                
+
                 {review.reply && (
                   <div className="review-reply">
                     <div className="reply-header">
@@ -473,10 +534,10 @@ function App() {
               Expert RTO consultancy services serving Ghaziabad and NCR since 1992. Save time and avoid the hassle with our transparent and reliable process.
             </p>
             <div className="footer-stamp-container">
-              <img 
-                src="/assets/stamp_logo.jpg" 
-                alt="RTO Consultancy Certified Stamp" 
-                className="footer-stamp" 
+              <img
+                src="/assets/stamp_logo.jpg"
+                alt="RTO Consultancy Certified Stamp"
+                className="footer-stamp"
               />
             </div>
           </div>
@@ -538,8 +599,8 @@ function App() {
       </footer>
 
       {/* Floating WhatsApp Button */}
-      <a 
-        href="https://wa.me/919213079480?text=Hi%20Narendra,%20I%20want%20to%20enquire%20about%20RTO%20services" 
+      <a
+        href="https://wa.me/919213079480?text=Hi%20Narendra,%20I%20want%20to%20enquire%20about%20RTO%20services"
         className="whatsapp-float"
         target="_blank"
         rel="noopener noreferrer"
